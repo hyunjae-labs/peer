@@ -25,6 +25,8 @@ papers: working 1m05s · retrying: the network connection failed, try 3, next in
 
 (차례로: 3분째 일하는 중이고 `npm test` 를 41초째 실행, `git push` 허락을 20초째 기다림, 연결이 끊겨 15초 뒤 세 번째로 다시 시도.)
 
+![Claude가 peer에게 일을 맡기고, peer가 Gemini를 지켜보다가 필요할 때만 Claude를 깨우는 그림](docs/how-ko.png)
+
 ## 할 수 있는 것
 
 - **무슨 일이 벌어지는지 한 줄로 봅니다.** 무엇을 생각하는지, 어떤 명령·파일인지, 보조 에이전트가 일하는지, 오류 뒤에 다시 시도하는지, 답을 기다리는지.

@@ -23,6 +23,8 @@ pricing: WAITING FOR AN ANSWER 20s: may Gemini run `git push origin main`? · ch
 papers: working 1m05s · retrying: the network connection failed, try 3, next in 15s · ~/notes
 ```
 
+![Claude hands work to peer; peer watches Gemini and wakes Claude only when needed](docs/how-en.png)
+
 ## What you get
 
 - **One line that says what is going on**: thinking (and about what), which command or file, a sub-agent at work, trying again after an error, waiting for you.
