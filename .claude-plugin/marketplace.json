@@ -1,0 +1,17 @@
+{
+  "name": "peer",
+  "description": "Hand work to Gemini from Claude Code and always know what it is doing. Gemini (Google Antigravity CLI, agy) works in the background; Claude sees each step, answers its permission requests and questions, can add to the task while it runs, and is woken when it finishes, needs something or is stuck. Read-only unless you allow more.",
+  "owner": {
+    "name": "hyunjae-labs"
+  },
+  "plugins": [
+    {
+      "name": "peer",
+      "description": "Hand work to Gemini from Claude Code and always know what it is doing. Gemini (Google Antigravity CLI, agy) works in the background; Claude sees each step, answers its permission requests and questions, can add to the task while it runs, and is woken when it finishes, needs something or is stuck. Read-only unless you allow more.",
+      "source": "./",
+      "author": {
+        "name": "hyunjae-labs"
+      }
+    }
+  ]
+}
