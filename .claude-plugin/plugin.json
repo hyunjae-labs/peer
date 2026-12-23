@@ -1,0 +1,23 @@
+{
+  "name": "peer",
+  "version": "0.2.0",
+  "description": "Hand work to Gemini from Claude Code and always know what it is doing. Gemini (Google Antigravity CLI, agy) works in the background; Claude sees each step, answers its permission requests and questions, can add to the task while it runs, and is woken when it finishes, needs something or is stuck. Read-only unless you allow more.",
+  "author": {
+    "name": "Hyunjae Lim",
+    "url": "https://github.com/hyunjae-labs"
+  },
+  "homepage": "https://github.com/hyunjae-labs/peer",
+  "repository": "https://github.com/hyunjae-labs/peer",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "gemini",
+    "antigravity",
+    "agy",
+    "agent-client-protocol",
+    "second-opinion",
+    "cross-check",
+    "multi-agent"
+  ],
+  "skills": "./skills/"
+}

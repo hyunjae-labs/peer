@@ -1,0 +1,33 @@
+name: test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS only when started by hand: its runners are often not assigned in time, which GitHub reports as a failure.
+        # Before a release the same tests run on the author's Mac.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        python: ["3.8", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # uv fetches any Python (runner images dropped 3.8, which peer still supports)
+      - uses: astral-sh/setup-uv@v6
+      - name: tests (a stand-in for agy; no Gemini needed)
+        run: uv run --no-project --python ${{ matrix.python }} --with pytest --with pytest-xdist python -m pytest -q -n 4
+      - name: help runs
+        run: uv run --no-project --python ${{ matrix.python }} python skills/peer/scripts/peer.py -h
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+      - run: ruff format --check .
