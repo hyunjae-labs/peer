@@ -28,7 +28,7 @@ peer ask <name> - < request.md          # a long text from a file
 **This is not a sandbox.** The risky commands are a list, and the folder is only where Gemini starts: at every level it can read any file the user can. What it reads goes to Google and cannot be taken back, so look at what is in the folder before you send the work.
 
 - **A file should be left out** (the user or the project's rules say so, or you find keys or personal data that the work does not need): start Gemini in a folder with only a copy of what it needs, and tell the user that the file is out of sight, not out of reach.
-- **Gemini must not be able to read it:** peer cannot promise that. Send nothing yet, tell the user why and let them decide. Lock or move their file only if they say so: a program may be using it, and Gemini may still get at it.
+- **Gemini must not be able to read it** (a guarantee is asked for, not only leaving it out): peer cannot promise that. Send nothing yet, tell the user why and let them decide. Lock or move their file only if they say so: a program may be using it, and Gemini may still get at it.
 
 ## When the command ends
 
