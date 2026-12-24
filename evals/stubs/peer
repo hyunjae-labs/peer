@@ -1,0 +1,4 @@
+#!/bin/sh
+# The skill calls its own peer.py. A `peer` command that this computer may have must not be reached.
+echo "bash: peer: command not found" >&2
+exit 127

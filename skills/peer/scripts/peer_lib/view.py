@@ -112,11 +112,11 @@ def how_to_answer(name, need, every=None):
     more = reports(every)
     if need["kind"] == "permission":
         return (
-            f'peer answer {name} allow{more}   or   peer answer {name} deny "why, and what to do instead"{more}\n'
+            f'peer answer {name}{more} allow   or   peer answer {name}{more} deny "why, and what to do instead"\n'
             "Allow it when the user's request covers it; otherwise ask the user. Gemini waits."
         )
     each = " (one answer per question, in order)" if len(need.get("fields") or []) > 1 else ""
-    return f'peer answer {name} "<number, option or your own words>"{more}{each}   or   peer answer {name} skip{more}'
+    return f'peer answer {name}{more} "<number, option or your own words>"{each}   or   peer answer {name}{more} skip'
 
 
 def take_up(peer, st):

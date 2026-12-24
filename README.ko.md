@@ -6,7 +6,7 @@
 
 **macOS·리눅스용입니다. Windows는 지원하지 않습니다.**
 
-[English README](README.md)
+[English README](README.md) · [변경 기록](CHANGELOG.ko.md)
 
 ---
 
@@ -65,13 +65,13 @@ macOS나 리눅스, Claude Code, `python3` 3.8 이상(표준 라이브러리만 
 | 명령 | 하는 일 |
 |---|---|
 | `peer ask 이름 "글"` | 일을 맡기거나 일하는 도중에 말을 걸고, 기다립니다. `-` 는 표준 입력에서 읽습니다. `--can read\|edit\|all`, `--model ID`, `--dir 폴더`, `--new`, `--conv ID`, `--now`, `--report-every 초` |
-| `peer answer 이름 allow` · `deny "이유"` · `"답"` · `skip` | 허락 요청이나 질문에 답합니다 |
-| `peer wait 이름` | 중간 보고 뒤에 다시 기다립니다 |
+| `peer answer 이름 allow` · `deny "이유"` · `"답"` · `skip` | 허락 요청이나 질문에 답합니다. `--report-every 초` |
+| `peer wait 이름` | 중간 보고 뒤에 다시 기다립니다. `--report-every 초` |
 | `peer status [이름]` · `peer log 이름 [-f]` | 지금 하는 일 / 시각과 함께 지금까지 한 일 전부 |
 | `peer stop 이름` | 멈춥니다. 대화는 남습니다 |
 | `peer chats [N]` · `peer models` · `peer usage` | Antigravity 대화 목록, 모델 목록, 남은 사용량 |
 
-`ask`·`answer`·`wait` 의 종료 코드: 0 끝남, 1 실패, 2 계속 일하는 중이지만 알 것이 있음, 3 답이 필요함.
+`ask`·`answer`·`wait` 의 종료 코드: 0 끝남(또는 아직 일하는 Gemini에게 말을 전함), 1 실패, 2 계속 일하는 중이지만 알 것이 있음, 3 답이 필요함.
 
 Claude가 이것을 어떻게 다루는지는 [skills/peer/SKILL.md](skills/peer/SKILL.md)(영어)에 있습니다.
 

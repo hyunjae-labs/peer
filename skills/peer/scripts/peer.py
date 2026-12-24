@@ -3,7 +3,7 @@
 
   peer ask NAME "text" | -   give it work, or a message while it works (read after its current step), then wait
         [--dir D] [--model M] [--can read|edit|all] [--new | --conv ID] [--now] [--report-every S]
-  peer answer NAME allow | deny ["why"] | "an answer to its question" | skip
+  peer answer NAME allow | deny ["why"] | "an answer to its question" | skip   [--report-every S]
   peer wait NAME [--report-every S]      wait again (after a report, or when the first wait was killed)
   peer status [NAME]                     what each one is doing right now
   peer log NAME [-f]                     everything it did, with times

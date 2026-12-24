@@ -25,13 +25,16 @@ peer ask <name> - < request.md          # a long text from a file
 | `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, killing processes ...), MCP tools and workflow scripts come to you first |
 | `all` | do everything without a question. Only when the user asked for that |
 
-**This is not a sandbox.** The risky commands are a list. The folder is only where Gemini starts: at every level it can read any file the user can, and what it reads goes to Google. `--dir`, a copy in another folder or "do not read X" make that unlikely, not impossible. When the user wants a file kept from it, do not send the work until they know this and have decided, or until the file is really unreadable (moved away or locked, and checked): what Google has read cannot be taken back.
+**This is not a sandbox.** The risky commands are a list, and the folder is only where Gemini starts: at every level it can read any file the user can. What it reads goes to Google and cannot be taken back, so look at what is in the folder before you send the work.
+
+- **A file should be left out** (the user or the project's rules say so): start Gemini in a folder with only a copy of what it needs, and tell the user that the file is out of sight, not out of reach.
+- **Gemini must not be able to read it:** peer cannot promise that. Send nothing yet, tell the user why and let them decide. Lock or move their file only if they say so: a program may be using it.
 
 ## When the command ends
 
 | exit | it means | do |
 |---|---|---|
-| 0 | it ended or was stopped, and the answer is printed (a long one shortened, with the path of the full text); or your message was only delivered, and the command that already waits brings the answer | use it |
+| 0 | it ended or was stopped, and the answer is printed (a long one shortened, with the path of the full text); or your message was only delivered, and the command that already waits brings the answer | use the answer, if there is one |
 | 1 | it failed, was cut short, froze twice, or its worker is gone; the reason is printed | remove the cause, then run the command in the last line: `peer ask <name> "continue"`, or the whole request again if Gemini never began |
 | 2 | Gemini goes on, but there is something you should know: the same step over and over, one thing for over 10 minutes, only waiting for a background command or sub-agent, connection trouble, a usage limit that `peer` waits out | nothing wrong: run the `peer wait` line it prints, in the background again. Otherwise tell it what to do, or stop it |
 | 3 | it needs you or the user now | below |
@@ -72,7 +75,7 @@ Models change often, so this skill names none. Run `peer models` and choose from
 | very hard review | the strongest model at its highest level |
 | work in many steps | a model made for orchestration if there is one, else the main model at a high level |
 
-A model the user names always wins. When you pass on an answer, say which model gave it (the line with `finished after` has it).
+A model the user names always wins. When you pass on an answer, say which model gave it (the line `[peer] <name>: finished after …` or `stopped after …` has it).
 
 ## Good to know
 

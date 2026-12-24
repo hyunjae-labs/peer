@@ -6,7 +6,7 @@ Part of the same family as [scribe](https://github.com/hyunjae-labs/scribe) (rec
 
 **For macOS and Linux. Windows is not supported.**
 
-[한국어 README](README.ko.md)
+[한국어 README](README.ko.md) · [Changelog](CHANGELOG.md)
 
 ---
 
@@ -63,13 +63,13 @@ The skill can be called directly as `/peer:peer`. To run the tool yourself: `pyt
 | command | what it does |
 |---|---|
 | `peer ask NAME "text"` | give it work, or a message while it works, and wait. `-` reads the text from standard input. `--can read\|edit\|all`, `--model ID`, `--dir FOLDER`, `--new`, `--conv ID`, `--now`, `--report-every S` |
-| `peer answer NAME allow` · `deny "why"` · `"answer"` · `skip` | answer a permission request or a question |
-| `peer wait NAME` | wait again after a report |
+| `peer answer NAME allow` · `deny "why"` · `"answer"` · `skip` | answer a permission request or a question. `--report-every S` |
+| `peer wait NAME` | wait again after a report. `--report-every S` |
 | `peer status [NAME]` · `peer log NAME [-f]` | what each one is doing; everything it did, with times |
 | `peer stop NAME` | stop it; the conversation stays |
 | `peer chats [N]` · `peer models` · `peer usage` | Antigravity's conversations, the models, what is left of the limits |
 
-Exit codes of `ask`, `answer` and `wait`: 0 it ended, 1 it failed, 2 it goes on but there is something to know, 3 it needs you.
+Exit codes of `ask`, `answer` and `wait`: 0 it ended (or your message was passed on to a Gemini that is still working), 1 it failed, 2 it goes on but there is something to know, 3 it needs you.
 
 What Claude is told to do with them is in [skills/peer/SKILL.md](skills/peer/SKILL.md).
 

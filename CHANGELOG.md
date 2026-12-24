@@ -1,9 +1,43 @@
 # Changelog
 
+[한국어](CHANGELOG.ko.md) (from 0.2.1)
+
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.2.1] - 2026-12-24
+
+**If there is a file you do not want Gemini to see, Claude first tells you how far that holds.**
+
+### What was wrong
+
+- Gemini starts in the folder it was given, but it can read every file on this computer that you can read, and what it reads goes to Google. The skill, the text that tells Claude how to use peer, was not clear about this. Asked to leave a file out, Claude could hand over a folder without it and take that for a wall.
+- Reports that you asked for at an interval (`--report-every`) could stop after the first one.
+
+### How it is fixed
+
+- **A file that should just be left out:** Claude gives Gemini a folder with copies of only what the work needs. It also tells you that Gemini could still find and read the file.
+- **A file that Gemini must not be able to read:** before it sends the work, Claude says why peer cannot prevent that, and waits for your decision. It does not move or lock the file unless you say so.
+- The next command that peer prints keeps `--report-every`, so the reports go on.
+
+### Also fixed
+
+- When peer shows only the last message of a long answer, it says how much came before it and where the full text is.
+- The skill and the help tell apart an answer that is finished, work that was stopped, and a message that was only passed on.
+
+### Changed
+
+- New: [`evals/`](evals/README.md), 16 situations with a simulated Gemini that check whether Claude does what the text says.
+
+### Good to know
+
+- peer cannot lock a file away. If Gemini must never read a file, take it off this computer before you hand over the work. Moving it to another folder is not enough.
+
+### How to update
+
+In a terminal, run `claude plugin marketplace update` and then `claude plugin update peer@clauder`. In a session that is open, type `/reload-plugins`.
 
 ## [0.2.0] - 2026-12-23
 
