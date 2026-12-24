@@ -160,7 +160,8 @@ def test_a_message_that_comes_just_after_the_end_is_not_lost(box):
     assert "NOT READ YET" not in box.run("status", "p")[1]
 
 
-def test_a_message_on_other_terms_waits_for_its_own_turn(box):
+@pytest.mark.parametrize("more", [[], ["--report-every", "900"]])
+def test_a_message_on_other_terms_waits_for_its_own_turn(box, more):
     """Two commands at the same moment: the second one's terms must not be dropped, nor may it hold up the first."""
     first = box.start("ask", "p", "sleep 1\nrun git push\nsay one", "--can", "edit")
     box.until(lambda: box.state().get("status") == "working")
@@ -169,9 +170,10 @@ def test_a_message_on_other_terms_waits_for_its_own_turn(box):
     out = first.communicate(timeout=20)[0]
     assert first.returncode == 3 and "git push" in out
     began = time.monotonic()
-    code, out = box.run("answer", "p", "allow")
+    code, out = box.run("answer", "p", "allow", *more)
     assert code == 0 and "one" in out and "two" not in out and "three" not in out and time.monotonic() - began < 8
-    assert out.rstrip().endswith("It goes on with another message. Wait for that (in the background): peer wait p")
+    again = " ".join(["peer wait p", *more])
+    assert out.rstrip().endswith(f"It goes on with another message. Wait for that (in the background): {again}")
     box.until(lambda: len(box.prompts()) == 3 and box.state().get("status") == "finished")
     assert box.state()["can"] == "read"
     assert [p.splitlines()[-1] for p in box.prompts()] == ["say one", "say two", "say three"]
@@ -495,7 +497,7 @@ def test_an_unknown_model_does_not_stick(box):
 
 def test_the_same_thing_over_and_over(box):
     code, out = box.run("ask", "p", "same\nsleep 2\nsay done")
-    assert code == 2 and "did the same thing 6 times" in out and "peer wait p" in out
+    assert code == 2 and "did the same thing 6 times" in out and out.rstrip().endswith("peer wait p")
     code, out = box.run("wait", "p")
     assert code == 0 and "done" in out
 
@@ -530,8 +532,11 @@ def test_a_silent_sub_agent_is_not_taken_for_a_freeze(box, kind):
 
 
 def test_reports_on_request(box):
-    code, out = box.run("ask", "p", "sleep 3\nsay done", "--report-every", "1")
+    code, out = box.run("ask", "p", "sleep 5\nsay done", "--report-every", "1")
     assert code == 2 and "working" in out
+    again = out.rstrip().rsplit(": peer ", 1)[1]
+    assert again == "wait p --report-every 1"
+    assert box.run(*again.split())[0] == 2  # the printed command, as it is, brings the next report
     assert box.run("wait", "p")[0] == 0
 
 
@@ -564,8 +569,10 @@ def test_a_conversation_from_elsewhere(box):
 def test_a_long_answer_is_cut_and_says_where_the_rest_is(box):
     code, out = box.run("ask", "p", f"say {'long ' * 2000}\nsay the end")
     assert code == 0 and len(out) < 2000 and "the end" in out and "full answer (" in out
+    assert "Only its last message is shown: 9999 characters before it are left out." in out
     code, out = box.run("ask", "p", f"say first {'x' * 9000} last")
     assert code == 0 and len(out) < 7000 and "first" in out and "xx last" in out and "3011 characters left" in out
+    assert "last message" not in out  # there was only one
     path = out.rsplit(": ", 1)[1].strip()
     assert len(open(path).read()) > 9000
 

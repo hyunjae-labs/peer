@@ -10,8 +10,9 @@
   peer stop NAME                         stop it; the conversation stays
   peer chats [N] · peer models · peer usage
 
-Exit codes of ask, answer and wait: 0 it ended with an answer (or was stopped), 1 it failed, 2 still working (a report),
-3 it needs you: a permission, a question, a sign-in or a used-up limit.
+Exit codes of ask, answer and wait: 0 it ended with an answer (or was stopped, or the message was delivered to a peer
+that another command waits for), 1 it failed, 2 still working (a report), 3 it needs you: a permission, a question,
+a sign-in or a used-up limit.
 """
 
 from __future__ import annotations
@@ -85,9 +86,9 @@ def follow(peer, want=0, every=None, turn=None):
             if taken and notice and alive and notice["id"] > peer.shown().get("notice", 0):
                 peer.mark_shown(notice=notice["id"])
                 print(f"[peer] {notice['text']}")
-                return still_working(peer)
+                return still_working(peer, every)
             if every and alive and time.monotonic() - began > every:
-                return still_working(peer)
+                return still_working(peer, every)
             if alive:
                 missing = 0
             elif waiting:
@@ -120,10 +121,15 @@ def show_need(peer, need):
     return 3
 
 
-def still_working(peer):
+def still_working(peer, every):
     print(f"[peer] {view.line(peer)}")
-    print(f"It goes on. Wait again (in the background): peer wait {peer.name}")
+    print(f"It goes on. Wait again (in the background): {wait_again(peer, every)}")
     return 2
+
+
+def wait_again(peer, every):
+    """The command that waits on, with the reports that were asked for."""
+    return f"peer wait {peer.name}" + (f" --report-every {every:g}" if every else "")
 
 
 def follow_or_leave(peer, want, every, turn):
@@ -184,7 +190,7 @@ def cmd_ask(a):
         end = time.monotonic() + 15
         while peer.pending(want) and time.monotonic() < end:
             time.sleep(0.1)
-        return still_working(peer)  # it reads this when the limit is over, which can take hours
+        return still_working(peer, a.report_every)  # it reads this when the limit is over, which can take hours
     return follow_or_leave(peer, want, a.report_every, st.get("turn"))
 
 
@@ -214,7 +220,8 @@ def cmd_answer(a):
     code = follow(peer, 0, a.report_every, st["turn"])
     # the command that waited for a later message ended when this question came up
     if code < 2 and not peer.has_waiter() and (peer.requests() or peer.state().get("turn") != st["turn"]):
-        print(f"[peer] It goes on with another message. Wait for that (in the background): peer wait {peer.name}")
+        again = wait_again(peer, a.report_every)
+        print(f"[peer] It goes on with another message. Wait for that (in the background): {again}")
     return code
 
 
@@ -309,7 +316,7 @@ def main():
     name = (["name"], {})
     every = (
         ["--report-every"],
-        {"type": float, "metavar": "S", "help": "also come back every S seconds with a report"},
+        {"type": float, "metavar": "S", "help": "also come back after S seconds with a report (exit code 2)"},
     )
     ask = command("ask", cmd_ask, name, (["text"], {"help": "the text, or - to read it from standard input"}), every)
     ask.add_argument("--dir", help="folder Gemini works in (default: this one; a peer keeps its folder)")

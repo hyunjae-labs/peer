@@ -144,8 +144,12 @@ def ended(peer, st):
         except OSError:
             body = st.get("last_part", "")
         if len(body) > PRINT_MAX:
-            last = ends(st.get("last_part", ""), PRINT_MAX)
-            body = f"{last}\n\n[peer] full answer ({len(body)} characters): {st['answer']}"
+            last = st.get("last_part", "")
+            before = len(body[: len(body) - len(last)].rstrip())
+            shown = [ends(last, PRINT_MAX), f"[peer] full answer ({len(body)} characters): {st['answer']}"]
+            if before:
+                shown.insert(0, f"[peer] Only its last message is shown: {before} characters before it are left out.")
+            body = "\n\n".join(shown)
     kept, again = take_up(peer, st)
     over = f"It is over at {clock(st['resets'])}. " if st.get("resets") else ""
     what_next = {
