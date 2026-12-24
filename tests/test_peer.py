@@ -515,15 +515,28 @@ def test_the_same_thing_over_and_over(box):
 def test_a_long_command_and_waiting_for_a_background_one(box):
     code, out = box.run("ask", "p", "bg npm run dev 8\nsay done", "--can", "edit", PEER_WAITS_S="1", PEER_LONG_S="3")
     assert code == 2 and "Gemini only waits for this to end: run `npm run dev`" in out
-    assert "it runs in the background" in out
+    assert "it runs in the background" in out and "--report-every 1800" in out
     status = box.run("status", "p")[1]
     assert " · run `npm run dev` (" in status  # what runs comes before what Gemini last wrote
-    code, out = box.run("wait", "p")
-    assert code == 2 and "going for over 3s: run `npm run dev`" in out
-    code, out = box.run("wait", "p")
-    assert code == 2 and "going for over 6s: run `npm run dev`" in out  # and again as long as it lasts
-    code, out = box.run("wait", "p")  # quiet for longer than PEER_QUIET_S, yet not taken for frozen
+    code, out = box.run("wait", "p")  # not told again; quiet for longer than PEER_QUIET_S, yet not taken for frozen
     assert code == 0 and "done" in out and len(box.prompts()) == 1
+
+
+def test_a_long_command_is_told_once_and_again_only_when_nothing_else_is_left(box):
+    code, out = box.run("ask", "p", "bg npm run dev 8\nsay done", "--can", "edit", PEER_LONG_S="1", PEER_WAITS_S="3")
+    assert code == 2 and "going for over 1s: run `npm run dev`" in out and "--report-every 1800" in out
+    code, out = box.run("wait", "p")
+    assert code == 2 and "Gemini only waits for this to end: run `npm run dev`" in out
+    code, out = box.run("wait", "p")
+    assert code == 0 and "done" in out
+
+
+def test_claude_can_look_again_at_what_still_runs(box):
+    code, out = box.run("ask", "p", "bg npm run dev 8\nsay done", "--can", "edit", PEER_WAITS_S="1")
+    assert code == 2 and "only waits" in out
+    code, out = box.run("wait", "p", "--report-every", "2")
+    assert code == 2 and "run `npm run dev`" in out and "You are told this once" not in out
+    assert box.run("wait", "p")[0] == 0
 
 
 def test_a_sub_agent_outlives_a_refusal(box):

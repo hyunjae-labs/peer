@@ -86,6 +86,8 @@ def follow(peer, want=0, every=None, turn=None):
             if taken and notice and alive and notice["id"] > peer.shown().get("notice", 0):
                 peer.mark_shown(notice=notice["id"])
                 print(f"[peer] {notice['text']}")
+                if notice.get("running") and not every:
+                    print("You are told this once. If it may never end, add --report-every 1800 to look again later.")
                 return still_working(peer, every)
             if every and alive and time.monotonic() - began > every:
                 return still_working(peer, every)

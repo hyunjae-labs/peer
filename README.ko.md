@@ -1,8 +1,8 @@
 # peer
 
-**Claude Code에서 Gemini에게 일을 맡기고, Gemini가 지금 무엇을 하는지 늘 압니다.** Gemini는 Google Antigravity CLI(`agy`)를 통해 뒤에서 일합니다. Claude는 한 단계 한 단계를 보고, 허락이나 결정이 필요하면 답해 주고, 일하는 도중에도 할 말을 보태고, 일이 끝나거나 문제가 생기면 깨어납니다.
+**Claude Code에서 Gemini에게 일을 맡기는 플러그인입니다.** Gemini는 Google Antigravity CLI(`agy`)로 뒤에서 일하고, 단계마다 기록이 남아 무엇을 하는 중인지 언제든 볼 수 있습니다. Gemini가 허락이나 결정을 요청하면 Claude가 답하고, 일이 끝나거나 문제가 생기면 Claude가 깨어납니다.
 
-같은 작성자의 [scribe](https://github.com/hyunjae-labs/scribe)(기록), [lore](https://github.com/hyunjae-labs/lore)(지식), [tendr](https://github.com/hyunjae-labs/tendr)(돌봄)와 한 가족입니다.
+함께 만든 도구: [scribe](https://github.com/hyunjae-labs/scribe)(배운 것 기록), [lore](https://github.com/hyunjae-labs/lore)(지난 대화 검색), [tendr](https://github.com/hyunjae-labs/tendr)(세션 재시작), [nod](https://github.com/hyunjae-labs/nod)(휴대폰으로 로그인)
 
 **macOS·리눅스용입니다. Windows는 지원하지 않습니다.**
 
@@ -25,21 +25,38 @@ papers: working 1m05s · retrying: the network connection failed, try 3, next in
 
 (차례로: 3분째 일하는 중이고 `npm test` 를 41초째 실행, `git push` 허락을 20초째 기다림, 연결이 끊겨 15초 뒤 세 번째로 다시 시도.)
 
-![Claude가 peer에게 일을 맡기고, peer가 Gemini를 지켜보다가 필요할 때만 Claude를 깨우는 그림](docs/how-ko.png)
-
 ## 할 수 있는 것
 
 - **무슨 일이 벌어지는지 한 줄로 봅니다.** 무엇을 생각하는지, 어떤 명령·파일인지, 보조 에이전트가 일하는지, 오류 뒤에 다시 시도하는지, 답을 기다리는지.
-- **Claude를 필요한 때 한 번 깨웁니다.** 완료, 허락 요청, 질문, 같은 동작 반복, 10분 넘게 걸리는 일, 연결 문제, 먹통, 다 쓴 사용 한도, 로그아웃을 서로 구분해 알려 줍니다.
+- **Claude를 필요한 때 한 번 깨웁니다.** 완료, 허락 요청, 질문, 같은 동작 반복, 10분 넘게 걸리는 일(한 번만), 연결 문제, 먹통, 다 쓴 사용 한도, 로그아웃을 서로 구분해 알려 줍니다.
 - **Gemini가 답을 기다립니다.** `peer answer 이름 allow`, `deny "이유"`, 또는 질문의 답을 주면 하던 자리에서 이어 갑니다.
-- **일하는 도중에 말을 걸 수 있습니다.** 지금 단계를 마치면 읽고, `--now` 를 붙이면 지금 단계를 멈추고 먼저 읽습니다.
+- **일하는 도중에 말을 걸 수 있습니다.** 지금 단계를 마치면 읽고, `--now` 를 붙이면 하던 차례를 멈추고 먼저 읽습니다.
 - **따로 허락하지 않으면 읽기만 합니다.** 기본값에서는 agy가 파일 변경을 막고, 조회 명령만 실행됩니다. `--can edit` 는 그 폴더 안에서 일하게 하되 위험한 명령과 MCP 도구는 Claude에게 묻고, `--can all` 은 전부 허락합니다.
-- **문제가 생겨도 일이 끝나지 않습니다.** 먹통이나 끊긴 연결을 알아차리고 같은 대화로 이어 갑니다. 5시간 한도를 다 쓰면 풀릴 때까지 기다렸다가 이어 갑니다.
-- **대화는 Antigravity의 것입니다.** 앱이나 휴대폰에서 시작한 대화를 이어 갈 수 있고, Claude가 나눈 이야기도 거기서 볼 수 있습니다.
+- **Gemini가 멈추면 peer가 한 번 다시 시작합니다.** Gemini 쪽에서 90초 동안 아무 신호가 없거나 연결이 끊기면, peer가 `agy`를 다시 실행해 같은 대화를 이어 갑니다. 그래도 또 멈추면 peer가 Claude를 깨워 알립니다. Gemini 사용 한도를 다 썼을 때는 6시간 안에 풀리면 peer가 기다렸다가 이어 갑니다.
+- **Antigravity의 대화를 그대로 씁니다.** 앱이나 휴대폰에서 시작한 대화를 이어 갈 수 있고, Claude가 나눈 이야기도 거기서 볼 수 있습니다.
 
 쓰는 법은 Claude에게 평소 말로 부탁하는 것입니다.
 
 > 제미나이한테 이 설계 문서에서 틀린 곳을 찾게 해 줘 · 이 숫자들이 CSV와 맞는지 제미나이로 교차검증해 줘 · 이 모듈 테스트는 제미나이한테 맡겨 줘 · 제미나이 지금 뭐 해?
+
+---
+
+## 구조
+
+<img src="docs/architecture-ko.png" width="520" alt="Claude Code가 peer.py ask를 백그라운드로 실행하고, 파일을 사이에 두고 워커가 ACP로 agy와 Gemini를 다루며, 종료 코드로 Claude를 깨우는 구조">
+
+| 구성 요소 | 하는 일 | 기술 |
+|---|---|---|
+| `peer.py ask` | 일을 맡기고 끝날 때까지 기다림 | Python 표준 라이브러리 |
+| 워커 | agy를 실행하고 이벤트를 기록, 권한과 멈춤을 판정 | 분리된 Python 프로세스, `flock` |
+| agy | Gemini를 실행하는 구글의 CLI | ACP(JSON-RPC 2.0, stdin/stdout) |
+
+- **화면을 읽지 않고 프로토콜로 통신합니다.** 터미널 화면을 읽는 방식은 상태를 추측해야 하고, `agy -p`는 권한 요청을 바로 거절하면서도 성공으로 끝납니다. ACP(Agent Client Protocol)에서는 권한 요청과 질문이 메시지로 오고, agy가 답을 기다립니다.
+- **백그라운드 명령의 종료가 Claude를 깨웁니다.** `peer.py ask`는 완료, 권한 요청, 질문, 멈춤을 서로 다른 종료 코드와 글로 알리고 끝납니다.
+- **워커는 셸이나 세션과 함께 죽지 않습니다.** Claude 세션을 닫아도 일이 이어지고, 결과는 `~/.claude/peer/<이름>/`에 남습니다.
+- **읽기 전용은 agy의 권한 규칙으로 막습니다.** 프롬프트로 부탁하지 않습니다.
+
+자세한 이야기는 [블로그 글](https://hyunjae-labs.github.io/posts/peer/)에, 정한 이유는 [docs/DESIGN.md](docs/DESIGN.md)(영어)에 있습니다.
 
 ---
 
@@ -67,7 +84,7 @@ macOS나 리눅스, Claude Code, `python3` 3.8 이상(표준 라이브러리만 
 | `peer ask 이름 "글"` | 일을 맡기거나 일하는 도중에 말을 걸고, 기다립니다. `-` 는 표준 입력에서 읽습니다. `--can read\|edit\|all`, `--model ID`, `--dir 폴더`, `--new`, `--conv ID`, `--now`, `--report-every 초` |
 | `peer answer 이름 allow` · `deny "이유"` · `"답"` · `skip` | 허락 요청이나 질문에 답합니다. `--report-every 초` |
 | `peer wait 이름` | 중간 보고 뒤에 다시 기다립니다. `--report-every 초` |
-| `peer status [이름]` · `peer log 이름 [-f]` | 지금 하는 일 / 시각과 함께 지금까지 한 일 전부 |
+| `peer status [이름]` · `peer log 이름 [-f]` | 지금 하는 일 / 최근 차례에 한 일을 시각과 함께 |
 | `peer stop 이름` | 멈춥니다. 대화는 남습니다 |
 | `peer chats [N]` · `peer models` · `peer usage` | Antigravity 대화 목록, 모델 목록, 남은 사용량 |
 

@@ -7,6 +7,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-24
+
+**Claude is told only once that Gemini has something running for a long time.**
+
+### What was wrong
+
+When Gemini started a command that takes long, such as a build or a server, peer woke Claude after 3 minutes and then again every 10 minutes for as long as it ran, with nothing new to say.
+
+### How it is fixed
+
+- Each command is reported once when it has been running for 10 minutes, and once when Gemini has finished talking and only waits for it. After that peer stays quiet until the work ends or Gemini needs something.
+- If the command may never end, Claude chooses when to look again with `--report-every`. The notice prints how.
+
+### How to update
+
+In a terminal, run `claude plugin marketplace update` and then `claude plugin update peer@clauder`. In a session that is open, type `/reload-plugins`. Work that is already running ends with the old rules.
+
 ## [0.2.1] - 2026-12-24
 
 **If there is a file you do not want Gemini to see, Claude tells you how far that holds. If Gemini must not be able to read it, Claude asks you before it hands over anything.**

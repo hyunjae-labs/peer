@@ -1,8 +1,8 @@
 # peer
 
-**Hand work to Gemini from Claude Code, and always know what it is doing.** Gemini works in the background through the Google Antigravity CLI (`agy`). Claude sees each step it takes, answers when it needs a permission or a decision, can add to the task while it runs, and is woken when it finishes or gets into trouble.
+**A plugin that hands work from Claude Code to Gemini.** Gemini works in the background through the Google Antigravity CLI (`agy`), and every step is recorded, so you can look at any time what it is doing. Claude answers when Gemini needs a permission or a decision, and is woken when the work ends or gets into trouble.
 
-Part of the same family as [scribe](https://github.com/hyunjae-labs/scribe) (records), [lore](https://github.com/hyunjae-labs/lore) (knowledge) and [tendr](https://github.com/hyunjae-labs/tendr) (care).
+By the same author: [scribe](https://github.com/hyunjae-labs/scribe) (writes lessons down), [lore](https://github.com/hyunjae-labs/lore) (searches past conversations), [tendr](https://github.com/hyunjae-labs/tendr) (restarts sessions), [nod](https://github.com/hyunjae-labs/nod) (logins from the phone).
 
 **For macOS and Linux. Windows is not supported.**
 
@@ -23,21 +23,38 @@ pricing: WAITING FOR AN ANSWER 20s: may Gemini run `git push origin main`? · ch
 papers: working 1m05s · retrying: the network connection failed, try 3, next in 15s · ~/notes
 ```
 
-![Claude hands work to peer; peer watches Gemini and wakes Claude only when needed](docs/how-en.png)
-
 ## What you get
 
 - **One line that says what is going on**: thinking (and about what), which command or file, a sub-agent at work, trying again after an error, waiting for you.
-- **Claude is woken once, at the right moment**: finished, a permission, a question, the same step over and over, something running for more than 10 minutes, a connection in trouble, a freeze, a used-up limit, signed out. Each is told apart.
+- **Claude is woken once, at the right moment**: finished, a permission, a question, the same step over and over, something running for more than 10 minutes (told once), a connection in trouble, a freeze, a used-up limit, signed out. Each is told apart.
 - **Gemini waits for the answer.** `peer answer NAME allow`, `deny "why"`, or the answer to its question; then it carries on where it was.
-- **You can talk to it while it works.** A message is read after its current step; `--now` stops that step first.
+- **You can talk to it while it works.** A message is read after its current step; `--now` stops the current turn and is read first.
 - **Read-only unless you say otherwise.** By default agy itself blocks file changes, and only look-up commands run. `--can edit` lets it work in its folder and puts risky commands and MCP tools to Claude; `--can all` lets it do everything.
-- **Trouble does not end the work.** A frozen or lost connection is noticed and the same conversation goes on. A used-up 5-hour limit is waited out.
+- **When Gemini stalls, peer starts it again, once.** After 90 seconds without a sign from Gemini, or a lost connection, peer runs `agy` again and goes on in the same conversation. If Gemini stalls again, peer wakes Claude and says so. When Gemini's limit is used up and resets within six hours, peer waits and goes on.
 - **The conversations are Antigravity's own**, so you can go on with one you started in the app or on the phone, and see there what Claude discussed.
 
 You use it by asking Claude in plain words.
 
 > Ask Gemini to review this design doc and find what is wrong · Have Gemini cross-check these numbers against the CSV · Let Gemini write the tests for this module · What is Gemini doing right now?
+
+---
+
+## Architecture
+
+<img src="docs/architecture-en.png" width="520" alt="Claude Code runs peer.py ask in the background; a detached worker talks to agy and Gemini over ACP through files, and the exit code wakes Claude">
+
+| Part | What it does | Built with |
+|---|---|---|
+| `peer.py ask` | hands the work over and waits | Python standard library |
+| Worker | runs agy, records events, decides about permissions and stalls | detached Python process, `flock` |
+| agy | Google's CLI that runs Gemini | ACP (JSON-RPC 2.0 over stdin/stdout) |
+
+- **A protocol instead of a screen.** Reading a terminal means guessing the state, and `agy -p` refuses a permission at once and still reports success. Over ACP (Agent Client Protocol) a permission or a question arrives as a message, and agy waits for the answer.
+- **The end of a background command wakes Claude.** `peer.py ask` ends with a different exit code and text for finished, a permission, a question and a stall.
+- **The worker outlives the shell and the session.** Close the Claude session and the work goes on; the result is in `~/.claude/peer/<name>/`.
+- **Read-only is enforced by agy's own permission rules**, not by asking in the prompt.
+
+The reasons are in [docs/DESIGN.md](docs/DESIGN.md); the longer story is in a [blog post](https://hyunjae-labs.github.io/posts/peer/) (Korean).
 
 ---
 
@@ -65,7 +82,7 @@ The skill can be called directly as `/peer:peer`. To run the tool yourself: `pyt
 | `peer ask NAME "text"` | give it work, or a message while it works, and wait. `-` reads the text from standard input. `--can read\|edit\|all`, `--model ID`, `--dir FOLDER`, `--new`, `--conv ID`, `--now`, `--report-every S` |
 | `peer answer NAME allow` · `deny "why"` · `"answer"` · `skip` | answer a permission request or a question. `--report-every S` |
 | `peer wait NAME` | wait again after a report. `--report-every S` |
-| `peer status [NAME]` · `peer log NAME [-f]` | what each one is doing; everything it did, with times |
+| `peer status [NAME]` · `peer log NAME [-f]` | what each one is doing; what it did in its latest turn, with times |
 | `peer stop NAME` | stop it; the conversation stays |
 | `peer chats [N]` · `peer models` · `peer usage` | Antigravity's conversations, the models, what is left of the limits |
 

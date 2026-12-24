@@ -39,7 +39,7 @@ peer ask <name> - < request.md          # a long text from a file
 |---|---|---|
 | 0 | it ended or was stopped, and the answer is printed (a long one shortened, with the path of the full text); or your message was only delivered, and the command that already waits brings the answer | use the answer, if there is one |
 | 1 | it failed, was cut short, froze twice, or its worker is gone; the reason is printed | remove the cause, then run the command in the last line: `peer ask <name> "continue"`, or the whole request again if Gemini never began |
-| 2 | Gemini goes on, but there is something you should know: the same step over and over, one thing for over 10 minutes, only waiting for a background command or sub-agent, connection trouble, a usage limit that `peer` waits out | nothing wrong: run the `peer wait` line it prints, in the background again. Otherwise tell it what to do, or stop it |
+| 2 | Gemini goes on, but there is something you should know: the same step over and over, one thing for over 10 minutes or only waiting for a background command or sub-agent (each told once), connection trouble, a usage limit that `peer` waits out | nothing wrong: run the `peer wait` line it prints, in the background again; if what Gemini waits for may never end (a server), add `--report-every 1800` to look again, or tell Gemini to end it. Otherwise tell it what to do, or stop it |
 | 3 | it needs you or the user now | below |
 
 On exit 3, Gemini waits as long as it takes, so answer right away, with the line it prints:

@@ -107,12 +107,13 @@ class Worker:
         with open(self.folder / "activity.log", "a", encoding="utf-8") as f:
             f.write(f"{time.strftime('%H:%M:%S')} {' '.join(line.split())[:400]}\n")
 
-    def notice(self, key, text):
-        """Something the waiting Claude should hear once, while the work goes on."""
-        if key not in self.told:
-            self.told.add(key)
+    def notice(self, keys, text, running=False):
+        """Something the waiting Claude should hear once, while the work goes on. `running`: about what still runs."""
+        keys = {keys} if isinstance(keys, str) else set(keys)
+        if keys - self.told:
+            self.told |= keys
             self.note(f"notice: {text}")
-            self.save(notice={"id": time.time_ns(), "text": text})
+            self.save(notice={"id": time.time_ns(), "text": text, "running": running})
 
     # one task: from a request to its end, over as many agy processes as it takes
 
@@ -661,15 +662,20 @@ class Run:
 
     def watch(self):
         now = time.monotonic()
+        # Each running thing is told once: Claude knows then, and says itself when it wants to look again (--report-every).
         for tid, t in self.tools.items():
-            times = int((time.time() - t["since"]) / LONG_S)
-            if times and not self.needs:
-                self.w.notice(f"long{tid}-{times}", f"this has been going for over {span(times * LONG_S)}: {t['what']}")
+            if time.time() - t["since"] > LONG_S and not self.needs and f"waits{tid}" not in self.w.told:
+                self.w.notice(f"long{tid}", f"this has been going for over {span(LONG_S)}: {t['what']}", running=True)
         if self.tools and self.writing and not self.needs and now - self.last_sign > WAITS_S:
-            # agy keeps a turn open until background commands end, so a server Gemini started would hold it for ever
+            # agy keeps a turn open until background commands end, so a server Gemini started would hold it for ever.
+            # News also after "going for over": Gemini has said all it had to say, and nothing but this keeps the turn open.
             said = short(self.w.parts[-1][1][-300:], 300) if self.w.parts else ""
             what = ", ".join(t["what"] for t in self.tools.values())
-            self.w.notice("waits", f"Gemini only waits for this to end: {what}. The last thing it wrote: {said!r}")
+            self.w.notice(
+                {f"waits{tid}" for tid in self.tools},
+                f"Gemini only waits for this to end: {what}. The last thing it wrote: {said!r}",
+                running=True,
+            )
         idle = not self.open or self.needs or self.tools
         if not idle and now - self.last_sign > QUIET_S:
             raise Stop("cut-off", f"{NO_SIGN} for {span(now - self.last_sign)} although nothing was running")
