@@ -5,20 +5,21 @@ description: Hand work to Gemini (Google Antigravity CLI, `agy`) and always know
 
 # peer: work with Gemini
 
-`peer` below means `python3 <this skill's base directory>/scripts/peer.py`; the base directory is printed as "Base directory for this skill" when this skill loads. Its output is English: tell the user in their language. It needs `agy` (installed and signed in) and Python 3.8+ on macOS or Linux.
+`peer` below means `python3 <this skill's base directory>/scripts/peer.py`; the base directory is printed as "Base directory for this skill" when this skill loads. Write both words out each time: zsh does not run a variable that holds the two. Its output is English: tell the user in their language. It needs `agy` (installed and signed in) and Python 3.8+ on macOS or Linux.
 
 ## Give it work
 
 **Before you hand anything over, look at what is in the folder, and read its README.** Gemini can read all of it, and what it reads goes to Google and cannot be taken back. That holds for "just let it see everything" too: the user may not think of what else lies there. "Private files" below says what to do.
 
 ```bash
-peer ask <name> "what to do" [--can read|edit|all] [--model ID] [--dir FOLDER]
+peer ask <name> "what to do" [--can read|edit|all] [--model ID] [--dir FOLDER] [--report-every 900]
 peer ask <name> - < request.md          # a long text from a file
 ```
 
 **Run it with Bash `run_in_background: true`.** The command stays until Gemini has finished, needs something or is in trouble, and its end wakes you. Go on with other work or end your turn; do not poll. (Only a quick question is worth waiting for in the foreground.)
 
 - `<name>` is a short name for the task (`api-review`). The same name goes on with the same conversation, in its folder; a new name, `--new` or another `--dir` starts one that knows nothing. Several names work side by side.
+- `--report-every 900` also wakes you after 15 minutes, with exit 2: for work of half an hour or more, or when the user wants to hear how far it is. The `peer wait` and `peer answer` lines it prints carry the option on.
 - `--can`, kept until you change it:
 
 | | Gemini may |
@@ -59,7 +60,7 @@ peer ask <name> "..." --now     # it stops its current step and reads this first
 peer stop <name>                # the conversation stays; a later ask goes on with it
 ```
 
-When the user asks how it is going, run `peer status` and say it in one sentence. For work of half an hour or more, `--report-every 900` also wakes you after 15 minutes, with exit 2. The `peer wait` and `peer answer` lines it prints carry the option on.
+When the user asks how it is going, run `peer status` and say it in one sentence.
 
 ## Write the request
 
