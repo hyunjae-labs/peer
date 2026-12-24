@@ -95,10 +95,13 @@ skills/peer/SKILL.md              the guide Claude reads
 skills/peer/scripts/peer.py       the commands
 skills/peer/scripts/peer_lib/     worker (one per busy peer), agy (protocol, log, usage), rules, store, view
 tests/                            the real commands against a stand-in for agy
+evals/                            what Claude does with the guide, one folder per situation
 docs/DESIGN.md                    why it is built this way, and what was measured
 ```
 
 `ruff check`, `ruff format --check` and `uv run --no-project --with pytest --with pytest-xdist python -m pytest -q -n 4` must pass.
+
+What Claude does with the skill is measured in [`evals/`](evals/README.md): situations from real use, each played through in a real Claude Code session, with the results.
 
 ## License
 

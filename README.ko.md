@@ -97,10 +97,13 @@ skills/peer/SKILL.md              Claude가 읽는 안내
 skills/peer/scripts/peer.py       명령
 skills/peer/scripts/peer_lib/     worker(일하는 peer마다 하나), agy(프로토콜·로그·사용량), rules, store, view
 tests/                            실제 명령을 가짜 agy로 시험
+evals/                            안내를 읽은 Claude가 어떻게 하는지, 상황마다 폴더 하나
 docs/DESIGN.md                    이렇게 만든 이유와 재 본 값(영어)
 ```
 
 `ruff check`, `ruff format --check`, `uv run --no-project --with pytest --with pytest-xdist python -m pytest -q -n 4` 가 통과해야 합니다.
+
+Claude가 스킬을 읽고 실제로 어떻게 하는지는 [`evals/`](evals/README.md)(영어)에서 잽니다. 실제로 겪은 상황마다 Claude Code 세션을 띄워 끝까지 시켜 보고, 그 결과도 함께 적어 둡니다.
 
 ## 라이선스
 
