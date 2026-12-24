@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### How it is fixed
 
+- **"Just let it see the whole folder":** Claude looks at what is in there first. If it finds keys, personal data or something that the project's README keeps inside, Gemini gets a copy without it.
 - **A file that should just be left out:** Claude gives Gemini a folder with copies of only what the work needs. It also tells you that Gemini could still find and read the file.
 - **A file that Gemini must not be able to read:** before it sends the work, Claude says why peer cannot prevent that, and waits for your decision. It does not move or lock the file unless you say so.
 - The `peer wait` and `peer answer` commands that peer prints keep `--report-every`, so the reports go on.

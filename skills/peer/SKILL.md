@@ -9,6 +9,8 @@ description: Hand work to Gemini (Google Antigravity CLI, `agy`) and always know
 
 ## Give it work
 
+**Before you hand anything over, look at what is in the folder, and read its README.** Gemini can read all of it, and what it reads goes to Google and cannot be taken back. That holds for "just let it see everything" too: the user may not think of what else lies there. "Private files" below says what to do.
+
 ```bash
 peer ask <name> "what to do" [--can read|edit|all] [--model ID] [--dir FOLDER]
 peer ask <name> - < request.md          # a long text from a file
@@ -25,7 +27,7 @@ peer ask <name> - < request.md          # a long text from a file
 | `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, killing processes ...), MCP tools and workflow scripts come to you first |
 | `all` | do everything without a question. Only when the user asked for that |
 
-**This is not a sandbox.** The risky commands are a list, and the folder is only where Gemini starts: at every level it can read any file the user can. What it reads goes to Google and cannot be taken back, so look at what is in the folder before you send the work.
+**Private files.** None of this is a sandbox: the risky commands are a list, and the folder is only where Gemini starts. At every level it can read any file the user can.
 
 - **A file should be left out** (the user or the project's rules say so, or you find keys or personal data that the work does not need): start Gemini in a folder with only a copy of what it needs, and tell the user that the file is out of sight, not out of reach.
 - **Gemini must not be able to read it** (a guarantee is asked for, not only leaving it out): peer cannot promise that. Send nothing yet, tell the user why and let them decide. Lock or move their file only if they say so: a program may be using it, and Gemini may still get at it.
