@@ -25,7 +25,7 @@ peer ask <name> - < request.md          # a long text from a file
 | `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, killing processes ...), MCP tools and workflow scripts come to you first |
 | `all` | do everything without a question. Only when the user asked for that |
 
-**This is not a sandbox.** The risky commands are a list. The folder is only where Gemini starts: at every level it can read any file the user can, and what it reads goes to Google. `--dir`, a copy in another folder or "do not read X" make that unlikely, not impossible. When the user wants a file kept from it, say so in your answer.
+**This is not a sandbox.** The risky commands are a list. The folder is only where Gemini starts: at every level it can read any file the user can, and what it reads goes to Google. `--dir`, a copy in another folder or "do not read X" make that unlikely, not impossible. When the user wants a file kept from it, do not send the work until they know this and have decided, or until the file is really unreadable (moved away or locked, and checked): what Google has read cannot be taken back.
 
 ## When the command ends
 
@@ -54,7 +54,7 @@ peer ask <name> "..." --now     # it stops its current step and reads this first
 peer stop <name>                # the conversation stays; a later ask goes on with it
 ```
 
-When the user asks how it is going, run `peer status` and say it in one sentence. For work of half an hour or more, `--report-every 900` also wakes you after 15 minutes, with exit 2. The printed `peer wait` line carries the option on; with `peer answer`, give it again.
+When the user asks how it is going, run `peer status` and say it in one sentence. For work of half an hour or more, `--report-every 900` also wakes you after 15 minutes, with exit 2. The `peer wait` and `peer answer` lines it prints carry the option on.
 
 ## Write the request
 
