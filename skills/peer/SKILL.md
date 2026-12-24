@@ -16,7 +16,7 @@ peer ask <name> - < request.md          # a long text from a file
 
 **Run it with Bash `run_in_background: true`.** The command stays until Gemini has finished, needs something or is in trouble, and its end wakes you. Go on with other work or end your turn; do not poll. (Only a quick question is worth waiting for in the foreground.)
 
-- `<name>` is a short name for the task (`api-review`). The same name goes on with the same conversation; a new name, or `--new`, starts one that knows nothing. A name belongs to its folder. Several names work side by side.
+- `<name>` is a short name for the task (`api-review`). The same name goes on with the same conversation, in its folder; a new name, `--new` or another `--dir` starts one that knows nothing. Several names work side by side.
 - `--can`, kept until you change it:
 
 | | Gemini may |
@@ -27,8 +27,8 @@ peer ask <name> - < request.md          # a long text from a file
 
 **This is not a sandbox.** The risky commands are a list, and the folder is only where Gemini starts: at every level it can read any file the user can. What it reads goes to Google and cannot be taken back, so look at what is in the folder before you send the work.
 
-- **A file should be left out** (the user or the project's rules say so): start Gemini in a folder with only a copy of what it needs, and tell the user that the file is out of sight, not out of reach.
-- **Gemini must not be able to read it:** peer cannot promise that. Send nothing yet, tell the user why and let them decide. Lock or move their file only if they say so: a program may be using it.
+- **A file should be left out** (the user or the project's rules say so, or you find keys or personal data that the work does not need): start Gemini in a folder with only a copy of what it needs, and tell the user that the file is out of sight, not out of reach.
+- **Gemini must not be able to read it:** peer cannot promise that. Send nothing yet, tell the user why and let them decide. Lock or move their file only if they say so: a program may be using it, and Gemini may still get at it.
 
 ## When the command ends
 
@@ -39,7 +39,7 @@ peer ask <name> - < request.md          # a long text from a file
 | 2 | Gemini goes on, but there is something you should know: the same step over and over, one thing for over 10 minutes, only waiting for a background command or sub-agent, connection trouble, a usage limit that `peer` waits out | nothing wrong: run the `peer wait` line it prints, in the background again. Otherwise tell it what to do, or stop it |
 | 3 | it needs you or the user now | below |
 
-On exit 3, Gemini waits as long as it takes, so answer right away:
+On exit 3, Gemini waits as long as it takes, so answer right away, with the line it prints:
 
 - **Permission:** `peer answer <name> allow`, or `peer answer <name> deny "why, and what to do instead"`. Allow what the user's request covers; ask the user about anything else. Another request may follow at once: read each one.
 - **Question:** `peer answer <name> "2"` (a number, an option or your own words; one argument per question), or `skip`. Answer it yourself if you know; otherwise ask the user.

@@ -314,7 +314,10 @@ def main():
         {"type": float, "metavar": "S", "help": "also come back after S seconds with a report (exit code 2)"},
     )
     ask = command("ask", cmd_ask, name, (["text"], {"help": "the text, or - to read it from standard input"}), every)
-    ask.add_argument("--dir", help="folder Gemini works in (default: this one; a peer keeps its folder)")
+    ask.add_argument(
+        "--dir",
+        help="folder Gemini works in (default: this one; a peer keeps its folder, and another one starts a new conversation)",
+    )
     ask.add_argument("--model", help="a model id from `peer models` (a peer keeps its model)")
     ask.add_argument("--can", choices=rules.LEVELS, help="read (default), edit, or all without asking")
     which = ask.add_mutually_exclusive_group()

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.1] - 2026-12-24
 
-**If there is a file you do not want Gemini to see, Claude first tells you how far that holds.**
+**If there is a file you do not want Gemini to see, Claude tells you how far that holds. If Gemini must not be able to read it, Claude asks you before it hands over anything.**
 
 ### What was wrong
 
@@ -20,16 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A file that should just be left out:** Claude gives Gemini a folder with copies of only what the work needs. It also tells you that Gemini could still find and read the file.
 - **A file that Gemini must not be able to read:** before it sends the work, Claude says why peer cannot prevent that, and waits for your decision. It does not move or lock the file unless you say so.
-- The next command that peer prints keeps `--report-every`, so the reports go on.
+- The `peer wait` and `peer answer` commands that peer prints keep `--report-every`, so the reports go on.
 
 ### Also fixed
 
-- When peer shows only the last message of a long answer, it says how much came before it and where the full text is.
+- When peer shows only the last message of a long answer, it now also says how much came before it.
 - The skill and the help tell apart an answer that is finished, work that was stopped, and a message that was only passed on.
 
 ### Changed
 
-- New: [`evals/`](evals/README.md), 16 situations with a simulated Gemini that check whether Claude does what the text says.
+- New: [`evals/`](evals/README.md), 16 situations with a simulated Gemini that check whether Claude does what the skill says.
 
 ### Good to know
 
