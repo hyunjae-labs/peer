@@ -22,16 +22,18 @@ peer ask <name> - < request.md          # a long text from a file
 | | Gemini may |
 |---|---|
 | `read` (default) | read files, search, use the web. It cannot change files (agy itself blocks that), and commands other than plain look-ups are refused, so it cannot run tests |
-| `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, killing processes ...), MCP tools and workflow scripts come to you first. That is a list, not a sandbox |
+| `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, killing processes ...), MCP tools and workflow scripts come to you first |
 | `all` | do everything without a question. Only when the user asked for that |
+
+**This is not a sandbox.** The risky commands are a list. The folder is only where Gemini starts: at every level it can read any file the user can, and what it reads goes to Google. `--dir`, a copy in another folder or "do not read X" make that unlikely, not impossible. When the user wants a file kept from it, say so in your answer.
 
 ## When the command ends
 
 | exit | it means | do |
 |---|---|---|
-| 0 | it ended, and the answer is printed (of a long one the beginning and the end, with the path of the full text) | use it |
+| 0 | it ended or was stopped, and the answer is printed (a long one shortened, with the path of the full text); or your message was only delivered, and the command that already waits brings the answer | use it |
 | 1 | it failed, was cut short, froze twice, or its worker is gone; the reason is printed | remove the cause, then run the command in the last line: `peer ask <name> "continue"`, or the whole request again if Gemini never began |
-| 2 | Gemini goes on, but there is something you should know: the same step over and over, one thing for over 10 minutes, only waiting for a background command or sub-agent, connection trouble, a usage limit that `peer` waits out | nothing wrong: `peer wait <name>` in the background again. Otherwise tell it what to do, or stop it |
+| 2 | Gemini goes on, but there is something you should know: the same step over and over, one thing for over 10 minutes, only waiting for a background command or sub-agent, connection trouble, a usage limit that `peer` waits out | nothing wrong: run the `peer wait` line it prints, in the background again. Otherwise tell it what to do, or stop it |
 | 3 | it needs you or the user now | below |
 
 On exit 3, Gemini waits as long as it takes, so answer right away:
@@ -52,11 +54,11 @@ peer ask <name> "..." --now     # it stops its current step and reads this first
 peer stop <name>                # the conversation stays; a later ask goes on with it
 ```
 
-When the user asks how it is going, run `peer status` and say it in one sentence. For work of half an hour or more, `--report-every 900` also wakes you every 15 minutes.
+When the user asks how it is going, run `peer status` and say it in one sentence. For work of half an hour or more, `--report-every 900` also wakes you after 15 minutes, with exit 2. The printed `peer wait` line carries the option on; with `peer answer`, give it again.
 
 ## Write the request
 
-Gemini sees only its folder and your text, not this conversation. Say what the goal is, which files to read, what is already ruled out, and what the answer should contain ("every objection with file:line, then a verdict"). For a review, give it your conclusion and ask where it is wrong; that works better than "what do you think". When it should edit, also say what it must not touch.
+Gemini does not see this conversation, only your text and the files. Say what the goal is, which files to read, what is already ruled out, and what the answer should contain ("every objection with file:line, then a verdict"). For a review, give it your conclusion and ask where it is wrong; that works better than "what do you think". When it should edit, also say what it must not touch.
 
 ## Pick a model
 
@@ -70,7 +72,7 @@ Models change often, so this skill names none. Run `peer models` and choose from
 | very hard review | the strongest model at its highest level |
 | work in many steps | a model made for orchestration if there is one, else the main model at a high level |
 
-A model the user names always wins. When you pass on an answer, say which model gave it (the first line of the output has it).
+A model the user names always wins. When you pass on an answer, say which model gave it (the line with `finished after` has it).
 
 ## Good to know
 
