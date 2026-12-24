@@ -81,7 +81,7 @@ def follow(peer, want=0, every=None, turn=None):
                     return code
             soon = peer.pending(want) and time.monotonic() - began < 3  # this message may change what it needs
             if alive and st.get("status") == "needs-answer" and not soon:
-                return show_need(peer, st["needs"])  # whatever this one waits for, nothing goes on without it
+                return show_need(peer, st["needs"], every)  # whatever this one waits for, nothing goes on without it
             notice = st.get("notice")
             if taken and notice and alive and notice["id"] > peer.shown().get("notice", 0):
                 peer.mark_shown(notice=notice["id"])
@@ -113,23 +113,18 @@ def follow(peer, want=0, every=None, turn=None):
             time.sleep(POLL_S)
 
 
-def show_need(peer, need):
+def show_need(peer, need, every):
     peer.mark_shown(need=need["since"])
     text = view.ends(view.need_text(need), view.PRINT_MAX, f"; all of it is in {peer.dir / 'state.json'}")
     print(f"[peer] {peer.name} waits: {text}")
-    print(view.how_to_answer(peer.name, need))
+    print(view.how_to_answer(peer.name, need, every))
     return 3
 
 
 def still_working(peer, every):
     print(f"[peer] {view.line(peer)}")
-    print(f"It goes on. Wait again (in the background): {wait_again(peer, every)}")
+    print(f"It goes on. Wait again (in the background): peer wait {peer.name}{view.reports(every)}")
     return 2
-
-
-def wait_again(peer, every):
-    """The command that waits on, with the reports that were asked for."""
-    return f"peer wait {peer.name}" + (f" --report-every {every:g}" if every else "")
 
 
 def follow_or_leave(peer, want, every, turn):
@@ -206,8 +201,8 @@ def cmd_answer(a):
     need = st["needs"]
     if need["since"] > peer.shown().get("need", 0):
         print("[peer] Your answer was not used: this was not shown to you yet.")
-        return show_need(peer, need)
-    how = view.how_to_answer(a.name, need)
+        return show_need(peer, need, a.report_every)
+    how = view.how_to_answer(a.name, need, a.report_every)
     if need["kind"] == "permission" and a.words[0] not in ("allow", "deny"):
         raise SystemExit(f"[peer] it asks for permission.\n{how}")
     asked = len(need.get("fields") or [])
@@ -220,7 +215,7 @@ def cmd_answer(a):
     code = follow(peer, 0, a.report_every, st["turn"])
     # the command that waited for a later message ended when this question came up
     if code < 2 and not peer.has_waiter() and (peer.requests() or peer.state().get("turn") != st["turn"]):
-        again = wait_again(peer, a.report_every)
+        again = f"peer wait {peer.name}{view.reports(a.report_every)}"
         print(f"[peer] It goes on with another message. Wait for that (in the background): {again}")
     return code
 

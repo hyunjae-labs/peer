@@ -53,6 +53,17 @@ def test_permission_goes_to_claude_and_waits(box):
     assert code == 0 and "pushed" in out and "ran 2" in out
 
 
+def test_the_reports_go_on_after_a_permission(box):
+    code, out = box.run("ask", "p", "run git push\nsleep 5\nask", "--can", "edit", "--report-every", "900")
+    assert code == 3 and "peer answer p allow --report-every 900   or   peer answer p deny" in out
+    assert 'what to do instead" --report-every 900\n' in out
+    code, out = box.run("answer", "p", "allow", "--report-every", "1")  # the option works there as it is printed
+    assert code == 2 and out.rstrip().endswith("peer wait p --report-every 1")
+    code, out = box.run("wait", "p", "--report-every", "900")
+    assert code == 3 and out.rstrip().endswith("peer answer p skip --report-every 900")
+    box.run("stop", "p")
+
+
 def test_a_refusal_with_a_reason_reaches_gemini(box):
     box.run("ask", "p", "run git push\nsay pushed", "--can", "edit")
     box.run("answer", "p", "deny", "look first")
