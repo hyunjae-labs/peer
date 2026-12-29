@@ -92,8 +92,10 @@ class Client:
         except OSError as e:
             raise Broken(f"could not start agy ({cmd[0]}): {e.strerror or e}", retry=False) from e
         self.inbox = queue.Queue()
+        self.outbox = queue.Queue()  # what agy has not read yet; `None` there closes the line
         self.last_id = 0
         threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._send, daemon=True).start()
 
     def _read(self):
         for line in self.proc.stdout:
@@ -101,12 +103,18 @@ class Client:
                 self.inbox.put(json.loads(line))
         self.inbox.put(None)
 
+    def _send(self):
+        # a thread of its own: agy may stop reading, and whoever writes a long text then waits for ever
+        with contextlib.suppress(OSError, ValueError):
+            for line in iter(self.outbox.get, None):
+                self.proc.stdin.write(line)
+                self.proc.stdin.flush()
+            self.proc.stdin.close()
+            return
+        self.inbox.put(None)
+
     def _write(self, message):
-        try:
-            self.proc.stdin.write(json.dumps({"jsonrpc": "2.0", **message}, ensure_ascii=False) + "\n")
-            self.proc.stdin.flush()
-        except (OSError, ValueError) as e:
-            raise Broken(self.why_gone()) from e
+        self.outbox.put(json.dumps({"jsonrpc": "2.0", **message}, ensure_ascii=False) + "\n")
 
     def request(self, method, params):
         self.last_id += 1
@@ -146,11 +154,9 @@ class Client:
         return f"agy ended (exit code {self.proc.poll()})"
 
     def close(self, session=None):
-        with contextlib.suppress(Broken):
-            if session and self.proc.poll() is None:
-                self.request("session/close", {"sessionId": session})
-        with contextlib.suppress(OSError):
-            self.proc.stdin.close()
+        if session and self.proc.poll() is None:
+            self.request("session/close", {"sessionId": session})
+        self.outbox.put(None)
         for sig, wait in ((None, 4), (signal.SIGTERM, 2), (signal.SIGKILL, 2)):
             with contextlib.suppress(OSError):
                 if sig:

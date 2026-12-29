@@ -33,7 +33,7 @@ START_S = float(os.environ.get("PEER_START_S") or 3)
 
 
 def start_worker(peer):
-    peer.dir.mkdir(parents=True, exist_ok=True)
+    peer.make()
     with open(peer.dir / "worker.log", "a") as log:
         subprocess.Popen(
             [sys.executable, os.path.abspath(__file__), "_work", peer.name],
@@ -224,6 +224,12 @@ def cmd_answer(a):
 
 def cmd_wait(a):
     peer = store.Peer(a.name)
+    end = time.monotonic() + 3  # the command that makes it may have been started at the same moment
+    while not peer.dir.is_dir():
+        if time.monotonic() > end:
+            print(f"[peer] there is no peer called {a.name!r}")
+            return 1
+        time.sleep(0.1)
     st = peer.state()
     if peer.alive() and st.get("status") in store.WORKING:
         return follow(peer, 0, a.report_every, st["turn"])
@@ -266,6 +272,9 @@ def cmd_stop(a):
     while peer.alive() and time.monotonic() < end:
         time.sleep(0.2)
     print(f"[peer] {view.line(peer)}")
+    if peer.alive() and peer.state().get("status") in store.WORKING:
+        print(f"[peer] It has not stopped yet; it is still told to. Look again: peer status {a.name}")
+        return 1
 
 
 def chats():

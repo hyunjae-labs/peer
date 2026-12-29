@@ -502,6 +502,79 @@ def test_an_unknown_model_does_not_stick(box):
     assert box.run("ask", "p", "say x")[0] == 0
 
 
+def test_a_permission_dies_with_the_agy_that_asked(box):
+    code, out = box.run("ask", "p", "once vanish\nsay back", "--can", "edit", PEER_PAUSE_S="2")
+    assert code == 3 and "git push" in out
+    (box.fake / "on-peer").write_text("sleep 1\nsay went on")
+    box.until(lambda: box.state()["status"] != "needs-answer")
+    assert "needs" not in box.state()
+    code, out = box.run("wait", "p")
+    assert code == 0 and "went on" in out and "git push" not in out
+
+
+def test_agy_that_stops_reading(box):
+    """A long text fills the pipe. That must look like a freeze, and must not keep a stop from being heard."""
+    (box.fake / "clogged").touch()
+    long = "say " + "x" * 100_000
+    code, out = box.run("ask", "p", long)
+    assert code == 1 and "stuck" in out and "no sign from Gemini" in out
+    first = box.start("ask", "p", long, PEER_QUIET_S="60")
+    box.until(lambda: box.state().get("status") == "working")
+    code, out = box.run("stop", "p")
+    assert code == 0 and "p: stopped" in out
+    assert first.wait(10) == 0
+
+
+def test_stop_says_when_it_did_not_work(box, monkeypatch, capsys):
+    import argparse
+
+    import peer as cli
+
+    monkeypatch.setenv("PEER_HOME", str(box.home))
+    monkeypatch.setattr(cli.store.Peer, "alive", lambda self: True)
+    clock = iter(range(0, 1000, 10))
+    monkeypatch.setattr(cli.time, "monotonic", lambda: next(clock))
+    p = cli.store.Peer("p")
+    p.make()
+    p.save({"status": "working", "dir": str(box.work)})
+    assert cli.cmd_stop(argparse.Namespace(name="p")) == 1
+    assert "has not stopped yet" in capsys.readouterr().out
+
+
+def test_a_conversation_that_is_not_there_does_not_replace_the_old_one(box, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    box.run("ask", "p", "say x")
+    more = ["--conv", "gone", "--dir", str(other), "--can", "all", "--model", "deep"]
+    code, out = box.run("ask", "p", "say y", *more)
+    assert code == 1 and "session not found" in out
+    code, out = box.run("ask", "p", "say z")
+    last = box.got("session/resume")[-1]
+    assert code == 0 and (last["sessionId"], last["cwd"]) == ("conv-1", str(box.work))
+    assert box.state()["can"] == "read" and box.state()["model"] == "fast"
+
+
+def test_messages_are_kept_for_sending_again(box):
+    text = box.home / "p" / "0001" / "prompt.md"
+    first = box.start("ask", "p", "freeze")
+    box.until(lambda: box.state().get("status") == "working" and len(box.prompts()) == 1)
+    assert "delivered" in box.run("ask", "p", "say two")[1]
+    assert first.wait(20) == 1 and text.read_text() == "freeze\n\nsay two"
+    (box.fake / "on-peer").write_text("")
+    first = box.start("ask", "p", "freeze")
+    box.until(lambda: box.state().get("status") == "working" and len(box.prompts()) == 4)
+    box.run("ask", "p", "freeze again", "--now")
+    assert first.wait(20) == 1 and (box.home / "p" / "0002" / "prompt.md").read_text() == "freeze again"
+
+
+def test_the_folder_of_all_peers_is_private(box):
+    code, out = box.run("wait", "typo")
+    assert code == 1 and "there is no peer called 'typo'" in out and not box.home.exists()
+    box.home.mkdir(mode=0o755)
+    box.run("ask", "p", "say x")
+    assert oct(box.home.stat().st_mode)[-3:] == "700"
+
+
 # things Claude should hear while the work goes on
 
 

@@ -25,7 +25,7 @@ peer ask <name> - < request.md          # a long text from a file
 | | Gemini may |
 |---|---|
 | `read` (default) | read files, search, use the web. It cannot change files (agy itself blocks that), and commands other than plain look-ups are refused, so it cannot run tests |
-| `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, killing processes ...), MCP tools and workflow scripts come to you first |
+| `edit` | change files in the folder and run commands. Commands known to be risky (push, recursive delete, global installs, other machines, sending data, killing processes ...) or that name a path outside the folder, MCP tools and workflow scripts come to you first |
 | `all` | do everything without a question. Only when the user asked for that |
 
 **Private files.** None of this is a sandbox: the risky commands are a list, and the folder is only where Gemini starts. At every level it can read any file the user can.

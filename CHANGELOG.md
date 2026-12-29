@@ -7,6 +7,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-29
+
+**The limits of `read` and `edit` hold for commands written in unusual ways too.**
+
+### What was wrong
+
+- In versions up to 0.2.2, a command with a comment or a quoted `;` could pass as a plain look-up in `read` and still delete or write files.
+- In `edit`, a command could change files outside the folder without a question when the path used `$HOME`, had `..` in its middle, or was given to an option such as `curl -o`. `git -C` in another repository and some ways to send data with curl or wget passed too.
+
+### How it is fixed
+
+- peer reads quotes, comments, variables and nested commands the way the shell does. What it cannot read for certain is refused in `read` and put to Claude in `edit`.
+- In `edit`, a program that is not known to only read asks when it is given a path outside the folder. Ordinary work inside the folder runs without a question, as before.
+- The question to Claude names the other folder a command runs in, and every file a request covers.
+
+### Also fixed
+
+- If Gemini's program stops reading or ends while a question is open, peer notices it, drops the old question and can still be stopped.
+- A wrong `--conv` id no longer replaces the conversation a peer had, and `prompt.md` keeps every message of a task that never began.
+- The folder with the requests and answers can be opened only by you, also one that was made earlier.
+
+### How to update
+
+In a terminal, run `claude plugin marketplace update` and then `claude plugin update peer@clauder`. In a session that is open, type `/reload-plugins`. Work that is already running ends with the old rules.
+
 ## [0.2.2] - 2026-12-24
 
 **Claude is told only once that Gemini has something running for a long time.**

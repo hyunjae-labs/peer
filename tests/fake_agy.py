@@ -4,10 +4,12 @@
 What a prompt says decides what happens, one step per line:
   [peer] ... (what peer itself says: repeated as the answer, or what the file `on-peer` says is done)
   say TEXT · think TEXT · run CMD · both CMD | CMD · mcp TOOL · edit PATH · ask · sleep S · bg CMD S · sub S · swarm S
-  same · partial · silent S · retry S · late · deaf · sour · freeze · die · net · busy · limit · odd · end REASON
+  same · partial
+  silent S · retry S · late · deaf · sour · freeze · die · vanish (dies with a permission open) · net · busy · limit · odd · end REASON
   half TEXT (and no more of it) · cut [TEXT] (the connection breaks in the middle of it, or before it)
 `once STEP` does the step only the first time a prompt with that line comes. FAKE_DIR holds the record of what came in
-(log.jsonl), usage.json for `agy usage`, `signed-out` when nobody is signed in, and `offline` without a connection.
+(log.jsonl), usage.json for `agy usage`, `signed-out` when nobody is signed in,
+`offline` without a connection, and `clogged` when agy stops reading once a conversation is open.
 """
 
 import json
@@ -210,6 +212,10 @@ def step(line, n):
     elif word == "freeze":
         while not cancelled.is_set():
             time.sleep(0.05)
+    elif word == "vanish":
+        threading.Thread(target=step, args=("run git push", n), daemon=True).start()
+        time.sleep(3)
+        return step("die", n)
     elif word == "die":
         sys.stderr.write("panic: something broke\n")
         sys.stderr.flush()
@@ -301,6 +307,8 @@ def serve():
             send(id=m["id"], result={"sessions": [chat]})
         else:
             send(id=m["id"], result={})
+            if method == "session/set_mode" and os.path.exists(f"{HOME}/clogged"):
+                time.sleep(600)
 
 
 if sys.argv[1:2] == ["usage"]:

@@ -26,6 +26,16 @@ def root():
     return Path(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "peer"
 
 
+def private_root():
+    """The folder of all peers, for the user alone: what is discussed is nobody else's business."""
+    folder = root()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if folder.stat().st_mode & 0o077:
+        with contextlib.suppress(PermissionError):  # somebody else's folder, chosen with PEER_HOME
+            folder.chmod(0o700)
+    return folder
+
+
 def write_json(path, data):
     tmp = path.with_name(f".{path.name}.{os.getpid()}")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -46,6 +56,12 @@ class Peer:
             raise SystemExit(f"[peer] a name is 1-40 of a-z 0-9 . _ - and starts with a letter or digit: {name!r}")
         self.name = name
         self.dir = root() / name
+
+    def make(self, *below):
+        """The folder of this peer, or one in it. Every folder is made here, so the root is always private."""
+        folder = (private_root() / self.name).joinpath(*below)
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
 
     # state (written by the worker) and what was shown (written by the command line)
 
@@ -72,9 +88,7 @@ class Peer:
     # requests: ask, answer, stop
 
     def put(self, kind, **fields):
-        root().mkdir(mode=0o700, parents=True, exist_ok=True)  # what is discussed is nobody else's business
-        box = self.dir / "inbox"
-        box.mkdir(parents=True, exist_ok=True)
+        box = self.make("inbox")
         rid = time.time_ns()
         write_json(box / f"{rid}.json", {"id": rid, "kind": kind, **fields})
         return rid
@@ -91,7 +105,7 @@ class Peer:
     @contextlib.contextmanager
     def lock(self, wait=2.0):
         """Yields True when taken, False when another worker keeps it."""
-        self.dir.mkdir(parents=True, exist_ok=True)
+        self.make()
         end = time.monotonic() + wait
         with open(self.dir / "lock", "a") as f:
             got = False
@@ -119,9 +133,7 @@ class Peer:
 
     @contextlib.contextmanager
     def waiter(self):
-        box = self.dir / "waiters"
-        box.mkdir(parents=True, exist_ok=True)
-        mine = box / str(os.getpid())
+        mine = self.make("waiters") / str(os.getpid())
         mine.touch()
         try:
             yield mine

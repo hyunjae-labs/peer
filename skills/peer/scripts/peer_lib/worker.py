@@ -120,6 +120,7 @@ class Worker:
     def task(self, path, req):
         st = self.st
         self.old_model = st.get("model")
+        before = {k: st.get(k) for k in ("conv", "dir", "model", "can", "told_can")}
         for k in ("dir", "model", "can"):
             if req.get(k):
                 st[k] = req[k]
@@ -129,7 +130,7 @@ class Worker:
         turn = st.get("turn", 0) + 1
         self.folder = self.peer.turn_folder(turn)
         self.folder.mkdir(parents=True, exist_ok=True)
-        (self.folder / "prompt.md").write_text(req["text"], encoding="utf-8")
+        self.keep_text(req["text"], afresh=True)
         self.told = set()
         self.waits = 0
         self.kept = []  # messages that came while there was no Gemini to read them
@@ -142,7 +143,7 @@ class Worker:
         self.save(status="starting")
         path.unlink()
 
-        text, again = req["text"], 0
+        text, again, run = req["text"], 0, None
         try:
             while True:
                 run, end = Run(self, text), None
@@ -158,6 +159,8 @@ class Worker:
                 finally:
                     if end and end.how == "cut-off" and not again:
                         self.doing("starting again in the same conversation", end.why)
+                    if st.pop("needs", None):  # the agy that asked is gone, so nobody can answer it
+                        self.save(status="starting")
                     run.close()
                 if end.how == "cut-off" and not again:
                     again = 1
@@ -168,6 +171,7 @@ class Worker:
                     self.pause(run.pause)
                 elif end.how == "limit" and self.wait_out(end):
                     text = run.go_on(_LIMIT_OVER)
+                    self.save(status="starting")
                 else:
                     break
                 text = "\n\n".join([text, *self.kept])
@@ -178,7 +182,15 @@ class Worker:
             end = Stop("failed", f"peer itself broke: {type(e).__name__}: {e}")
         if end.how == "cut-off":
             end.how = "stuck" if end.why.startswith(NO_SIGN) else "failed"
+        if req.get("conv") and run and run.no_conv:  # the conversation it had before is still there
+            for k, v in before.items():
+                st.pop(k, None) if v is None else st.update({k: v})
         self.finish(end.how, end.why)
+
+    def keep_text(self, text, afresh=False):
+        """prompt.md: all that was asked in this turn, to be sent again when Gemini never began."""
+        with open(self.folder / "prompt.md", "w" if afresh else "a", encoding="utf-8") as f:
+            f.write(text if afresh else "\n\n" + text)
 
     def stop(self, req):
         """Ends the task. Messages sent before the stop go with it; one sent after it begins a new turn."""
@@ -220,6 +232,7 @@ class Worker:
                     if held:
                         continue
                     self.kept.append((_NOW if req.get("now") else "") + req["text"])
+                    self.keep_text(req["text"])
                     self.save(handled=req["id"])
                 path.unlink()
             self.save(now=False)
@@ -253,6 +266,7 @@ class Run:
         self.w, self.st, self.peer, self.text = worker, worker.st, worker.peer, text
         self.agy = None
         self.session = None
+        self.no_conv = False  # agy does not have the conversation to go on with
         self.replies = {}
         self.open = set()  # prompts Gemini has not finished
         self.heard = False  # Gemini has thought, done or said something in this run
@@ -299,7 +313,11 @@ class Run:
         )
         where = {"cwd": st["dir"], "mcpServers": []}
         if st.get("conv"):
-            got = self.call("session/resume", {"sessionId": st["conv"], **where})
+            try:
+                got = self.call("session/resume", {"sessionId": st["conv"], **where})
+            except agy.Refused as e:
+                self.no_conv = e.code != -32000 and agy.kind_of(str(e)) == "other"
+                raise
             self.session = st["conv"]
         else:
             got = self.call("session/new", where)
@@ -630,6 +648,7 @@ class Run:
                     text = _NOW + text
                 self.st["handled"] = req["id"]
                 self.sent.append(req["text"])
+                self.w.keep_text(req["text"], afresh=bool(req.get("now")))
                 self.w.note(f"message from Claude{' (now)' if req.get('now') else ''}: {req['text']}")
                 self.prompt(text)
                 self.w.save(status="needs-answer" if self.needs else "working")
@@ -684,6 +703,10 @@ class Run:
 def path_of(call, folder):
     where = call.get("locations") or [{}]
     path = where[0].get("path") or (call.get("rawInput") or {}).get("Path") or ""
+    return shown_path(path, folder)
+
+
+def shown_path(path, folder):
     return os.path.relpath(path, folder) if path.startswith(folder.rstrip("/") + "/") else path
 
 
@@ -692,8 +715,13 @@ def describe(call, folder, whole=False):
     kind, given = call.get("kind"), call.get("rawInput") or {}
     title = short(str(call.get("title") or call.get("name") or "a tool"), 200)
     path = path_of(call, folder)
+    if whole:  # whoever allows it allows all of them
+        path = ", ".join(shown_path(w["path"], folder) for w in call.get("locations") or [] if w.get("path")) or path
     if rules.command_of(call):
-        return f"run `{rules.command_of(call) if whole else short(rules.command_of(call), 200)}`"
+        cwd = str(given.get("Cwd") or folder)
+        there = os.path.realpath(os.path.join(folder, cwd)) != os.path.realpath(folder)
+        command = rules.command_of(call) if whole else short(rules.command_of(call), 200)
+        return f"run `{command}`{f' in {cwd}' if there else ''}"
     if given.get("ToolName"):
         with_what = json.dumps(given.get("Arguments") or {}, ensure_ascii=False)
         text = f"use the MCP tool {given.get('ServerName')}/{given['ToolName']} with {with_what}"
